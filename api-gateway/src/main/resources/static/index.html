@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PawCare</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23e0603a'/%3E%3Cg fill='%23fff'%3E%3Cellipse cx='20' cy='26' rx='5' ry='7'/%3E%3Cellipse cx='32' cy='20' rx='5' ry='7'/%3E%3Cellipse cx='44' cy='26' rx='5' ry='7'/%3E%3Cpath d='M32 32c-8 0-14 8-14 14 0 4 4 6 8 5 3-1 4-2 6-2s3 1 6 2c4 1 8-1 8-5 0-6-6-14-14-14z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  // apply the saved / system theme before first paint (no flash)
+  (function () {
+    let t = null; try { t = localStorage.getItem('pc_theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<style>
+  /* ============ THEME TOKENS ============ */
+  :root {
+    --bg: #f7f3ed;          --surface: #ffffff;     --surface-2: #f2ece3;   --surface-3: #e9e1d5;
+    --ink: #231d17;         --ink-2: #4a4239;       --muted: #7a7065;       --line: #e7dfd3;
+    --primary: #d9572f;     --primary-hover: #c24a25; --primary-ink: #ffffff; --primary-soft: #fbe6dc;
+    --accent: #17786a;      --accent-soft: #d9eeea;
+    --ok: #1f8a4c;          --ok-soft: #dcf3e4;
+    --warn: #b7700a;        --warn-soft: #fcefd6;
+    --bad: #c2362f;         --bad-soft: #fbe0de;
+    --info: #2f64c4;        --info-soft: #e0e9fb;
+    --star: #e8a317;
+    --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 6px 20px rgba(60, 40, 20, .06);
+    --shadow-lg: 0 20px 60px rgba(40, 25, 10, .22);
+    --hero: linear-gradient(135deg, #fbe2d6 0%, #f8efe4 45%, #d8eee9 100%);
+    --av-l: 86%; --av-s: 62%; --av-ink-l: 30%;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #111413;          --surface: #191d1c;     --surface-2: #212625;   --surface-3: #2a302e;
+    --ink: #eeeae3;         --ink-2: #cfc8bd;       --muted: #9b958b;       --line: #2d3331;
+    --primary: #f07a52;     --primary-hover: #f48e6b; --primary-ink: #1a0e09; --primary-soft: #3a231a;
+    --accent: #4cc4ae;      --accent-soft: #15302b;
+    --ok: #5fd08e;          --ok-soft: #173325;
+    --warn: #f0b350;        --warn-soft: #3a2c12;
+    --bad: #f27b73;         --bad-soft: #3d1c1a;
+    --info: #7fa8f5;        --info-soft: #1b2741;
+    --star: #f5bf43;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+    --shadow-lg: 0 24px 70px rgba(0, 0, 0, .6);
+    --hero: linear-gradient(135deg, #2e1c15 0%, #1a1d1b 50%, #12302a 100%);
+    --av-l: 26%; --av-s: 35%; --av-ink-l: 82%;
+    color-scheme: dark;
+  }
+
+  /* ============ BASE ============ */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         -webkit-font-smoothing: antialiased; transition: background .25s, color .25s; min-height: 100vh; }
+  h1, h2, h3, h4 { margin: 0; letter-spacing: -.01em; }
+  a { color: var(--primary); }
+  svg { flex: none; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  .stack { display: grid; gap: 14px; }
+
+  /* ============ CONTROLS ============ */
+  input, select, textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px;
+         padding: 10px 12px; width: 100%; outline: none; transition: border-color .15s, box-shadow .15s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+  label.field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .grid-2 { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .btn { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 10px 16px; cursor: pointer; display: inline-flex; align-items: center;
+         justify-content: center; gap: 8px; background: var(--primary); color: var(--primary-ink); transition: background .15s, transform .05s, opacity .15s; white-space: nowrap; }
+  .btn:hover { background: var(--primary-hover); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.soft { background: var(--primary-soft); color: var(--primary); }
+  .btn.ghost { background: transparent; color: var(--ink-2); border: 1.5px solid var(--line); }
+  .btn.ghost:hover { background: var(--surface-2); }
+  .btn.teal { background: var(--accent-soft); color: var(--accent); }
+  .btn.danger { background: var(--bad-soft); color: var(--bad); }
+  .btn.sm { padding: 6px 11px; font-size: 13px; border-radius: 10px; }
+  .btn.block { width: 100%; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-2);
+              display: inline-grid; place-items: center; cursor: pointer; position: relative; transition: background .15s; }
+  .icon-btn:hover { background: var(--surface-2); }
+
+  .switch { position: relative; width: 42px; height: 24px; border-radius: 99px; background: var(--surface-3); border: 0; cursor: pointer; transition: background .2s; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .switch.on { background: var(--ok); }
+  .switch.on::after { transform: translateX(18px); }
+
+  .chip { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-2); padding: 7px 13px; border-radius: 99px; font: inherit; font-size: 13px;
+          font-weight: 600; cursor: pointer; white-space: nowrap; transition: all .15s; }
+  .chip:hover { border-color: var(--primary); }
+  .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pill.CONFIRMED, .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.PENDING_VERIFICATION, .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.COMPLETED, .pill.info { background: var(--info-soft); color: var(--info); }
+  .pill.CANCELLED, .pill.REJECTED, .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.neutral { background: var(--surface-2); color: var(--muted); }
+  .pill.plain::before { display: none; }
+
+  .stars { color: var(--star); letter-spacing: 1px; white-space: nowrap; }
+  .stars .off { color: var(--surface-3); }
+
+  /* ============ LAYOUT ============ */
+  .topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--line); }
+  .topbar .inner { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
+  .brand .logo { width: 36px; height: 36px; border-radius: 11px; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; }
+  .brand em { font-style: normal; color: var(--primary); }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { font: inherit; font-weight: 600; font-size: 14px; border: 0; background: transparent; color: var(--muted); padding: 9px 14px; border-radius: 11px;
+         cursor: pointer; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .tab:hover { color: var(--ink); background: var(--surface-2); }
+  .tab.on { background: var(--primary-soft); color: var(--primary); }
+  .tab .count { background: var(--primary); color: var(--primary-ink); border-radius: 99px; font-size: 11px; padding: 0 6px; min-width: 18px; text-align: center; }
+  .top-actions { display: flex; align-items: center; gap: 8px; }
+  .badge-dot { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; background: var(--primary);
+               color: var(--primary-ink); font-size: 11px; font-weight: 800; display: grid; place-items: center; border: 2px solid var(--surface); }
+  .health { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 12px;
+            border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+  .health .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .health.down .dot { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .avatar { --h: 20; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 15px; flex: none;
+            background: hsl(var(--h) var(--av-s) var(--av-l)); color: hsl(var(--h) 55% var(--av-ink-l)); }
+  .avatar.lg { width: 54px; height: 54px; border-radius: 16px; font-size: 19px; }
+  .me { display: flex; align-items: center; gap: 10px; padding: 3px 4px 3px 3px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; }
+  .me .avatar { width: 34px; height: 34px; border-radius: 10px; font-size: 13px; }
+  .me .who { line-height: 1.15; padding-right: 6px; }
+  .me .who b { font-size: 13px; display: block; }
+  .me .who span { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  @media (max-width: 900px) { .me .who, .health .label { display: none; } .health { padding: 11px; } }
+  @media (max-width: 720px) {
+    .topbar .inner { flex-wrap: wrap; row-gap: 6px; padding-bottom: 6px; }
+    .topbar .tabs { order: 3; flex-basis: 100%; }
+    .top-actions { margin-left: auto; }
+    .page-head h1 { font-size: 24px; }
+  }
+
+  main.page { max-width: 1240px; margin: 0 auto; padding: 24px 16px 60px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+  .page-head h1 { font-size: 28px; font-weight: 800; }
+  .page-head p { margin: 4px 0 0; color: var(--muted); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); }
+  .card h3 { font-size: 16px; font-weight: 700; }
+  .section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+
+  /* ============ POPOVERS ============ */
+  .pop { position: absolute; right: 0; top: calc(100% + 10px); width: min(380px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line);
+         border-radius: 18px; box-shadow: var(--shadow-lg); z-index: 30; overflow: hidden; }
+  .pop-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); font-weight: 700; }
+  .pop-body { max-height: 420px; overflow: auto; }
+  .notif { display: flex; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); font-size: 14px; cursor: default; }
+  .notif:last-child { border-bottom: 0; }
+  .notif.unread { background: color-mix(in srgb, var(--primary-soft) 55%, transparent); cursor: pointer; }
+  .notif .ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; font-size: 16px; background: var(--surface-2); }
+  .notif .time { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .svc-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .svc-row:last-child { border-bottom: 0; }
+
+  /* ============ AUTH ============ */
+  .auth-wrap { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
+  .auth-hero { background: var(--hero); padding: 48px clamp(24px, 5vw, 72px); display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+  .auth-hero h1 { font-size: clamp(32px, 4.4vw, 54px); font-weight: 800; line-height: 1.05; letter-spacing: -.035em; max-width: 560px; }
+  .auth-hero h1 span { color: var(--primary); }
+  .auth-hero p.lead { font-size: 17px; color: var(--ink-2); max-width: 470px; margin: 18px 0 30px; }
+  .features { display: grid; gap: 12px; max-width: 470px; position: relative; z-index: 1; }
+  .feature { display: flex; gap: 14px; align-items: center; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--line);
+             padding: 13px 16px; border-radius: 16px; backdrop-filter: blur(6px); }
+  .feature .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); font-size: 20px; flex: none; }
+  .feature b { display: block; font-size: 14px; }
+  .feature span { font-size: 13px; color: var(--muted); }
+  .paw-deco { position: absolute; color: var(--primary); opacity: .09; }
+  .auth-side { display: grid; place-items: center; padding: 40px 20px; }
+  .auth-card { width: 100%; max-width: 420px; }
+  .auth-card h2 { font-size: 26px; font-weight: 800; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); padding: 4px; border-radius: 14px; margin: 22px 0; }
+  .seg button { font: inherit; font-weight: 700; border: 0; padding: 9px; border-radius: 11px; background: transparent; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+  .demo { margin-top: 22px; padding: 14px; border: 1.5px dashed var(--line); border-radius: 14px; font-size: 13px; }
+  .demo .row { margin-top: 8px; }
+  .auth-theme { position: absolute; top: 18px; right: 18px; }
+  @media (max-width: 860px) { .auth-wrap { grid-template-columns: 1fr; } .auth-hero { padding-top: 70px; } .features { display: none; } }
+
+  /* ============ OWNER ============ */
+  .welcome { background: var(--hero); border-radius: 22px; padding: 26px; display: flex; gap: 20px; justify-content: space-between; align-items: center;
+             flex-wrap: wrap; margin-bottom: 22px; border: 1px solid var(--line); }
+  .welcome h1 { font-size: 26px; font-weight: 800; }
+  .welcome p { margin: 4px 0 0; color: var(--ink-2); }
+  .mini-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .mini { background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--line); padding: 10px 16px; border-radius: 14px; min-width: 104px; }
+  .mini b { font-size: 22px; font-weight: 800; display: block; line-height: 1.1; }
+  .mini span { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .search { position: relative; flex: 1; min-width: 200px; }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .search input { padding-left: 38px; }
+  .ct-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); margin-top: 18px; }
+  .ct { display: flex; flex-direction: column; gap: 12px; transition: transform .15s, box-shadow .15s; }
+  .ct:hover { transform: translateY(-2px); }
+  .ct.busy { opacity: .72; }
+  .ct-top { display: flex; gap: 13px; align-items: flex-start; }
+  .ct-top h3 { font-size: 16px; }
+  .meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .meta span { display: inline-flex; align-items: center; gap: 5px; }
+  .ct .bio { font-size: 14px; color: var(--ink-2); margin: 0; flex: 1; }
+  .ct-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .price b { font-size: 20px; font-weight: 800; }
+  .price span { font-size: 13px; color: var(--muted); }
+  .svc-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+             padding: 3px 9px; border-radius: 99px; margin-top: 4px; }
+  .banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; font-size: 14px; margin-top: 16px; }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .banner.info { background: var(--info-soft); color: var(--info); }
+  .empty { text-align: center; padding: 46px 20px; color: var(--muted); }
+  .empty .big { font-size: 42px; margin-bottom: 8px; }
+  .empty b { color: var(--ink); display: block; font-size: 16px; margin-bottom: 4px; }
+
+  .pet-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .pet { display: flex; flex-direction: column; gap: 10px; position: relative; }
+  .pet .emoji { width: 58px; height: 58px; border-radius: 18px; background: var(--surface-2); display: grid; place-items: center; font-size: 30px; }
+  .pet h3 { font-size: 18px; }
+  .pet .del { position: absolute; top: 14px; right: 14px; }
+  .add-card { border: 2px dashed var(--line); background: transparent; box-shadow: none; display: grid; place-items: center; text-align: center; cursor: pointer;
+              color: var(--muted); font: inherit; font-weight: 600; min-height: 180px; border-radius: 18px; transition: all .15s; }
+  .add-card:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+
+  .bk { display: grid; grid-template-columns: 72px 1fr auto; gap: 16px; align-items: center; }
+  .bk + .bk { margin-top: 12px; }
+  .date-tile { background: var(--surface-2); border-radius: 14px; text-align: center; padding: 8px 4px; line-height: 1.1; }
+  .date-tile .m { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--primary); letter-spacing: .06em; }
+  .date-tile .d { font-size: 26px; font-weight: 800; }
+  .date-tile .w { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .bk h3 { font-size: 16px; }
+  .bk .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .rate-box { grid-column: 1 / -1; background: var(--surface-2); border-radius: 14px; padding: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .star-input { display: inline-flex; gap: 2px; }
+  .star-input button { font-size: 26px; line-height: 1; border: 0; background: none; cursor: pointer; color: var(--surface-3); padding: 0 1px; transition: transform .1s; }
+  .star-input button.on { color: var(--star); }
+  .star-input button:hover { transform: scale(1.15); }
+  .review-quote { grid-column: 1 / -1; font-size: 14px; color: var(--ink-2); background: var(--surface-2); padding: 10px 14px; border-radius: 12px; }
+  @media (max-width: 640px) { .bk { grid-template-columns: 60px 1fr; } .bk .acts { grid-column: 1 / -1; justify-content: flex-start; } }
+
+  /* ============ ADMIN ============ */
+  .kpis { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 18px; }
+  @media (max-width: 560px) { .kpis { gap: 10px; } .kpi { padding: 14px; } .kpi .value { font-size: 24px; } }
+  .kpi { padding: 18px; }
+  .kpi .label { font-size: 13px; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .kpi .label i { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-style: normal; font-size: 15px; }
+  .kpi .value { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin-top: 8px; line-height: 1.1; }
+  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .two-col { display: grid; gap: 18px; grid-template-columns: 1.4fr 1fr; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  .bar { display: flex; height: 14px; border-radius: 99px; overflow: hidden; background: var(--surface-2); gap: 2px; }
+  .bar div { height: 100%; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; }
+  .rank { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .rank:last-child { border-bottom: 0; }
+  .rank .track { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .rank .track div { height: 100%; background: var(--primary); border-radius: 99px; }
+  .svc-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .svc { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .svc b { font-size: 13px; }
+  .svc small { display: block; color: var(--muted); font-size: 12px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 720px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; padding: 12px 14px;
+       background: var(--surface-2); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+  td .cell { display: flex; align-items: center; gap: 10px; }
+  td .cell .avatar { width: 34px; height: 34px; border-radius: 10px; font-size: 13px; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+
+  /* ============ DIALOG / TOAST ============ */
+  dialog { border: 0; padding: 0; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-lg); width: min(520px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(15, 10, 5, .55); backdrop-filter: blur(3px); }
+  dialog[open] { animation: pop .18s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+  .dlg-head { padding: 20px 22px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .dlg-head h2 { font-size: 20px; font-weight: 800; }
+  .dlg-head p { margin: 3px 0 0; font-size: 14px; color: var(--muted); }
+  .dlg-body { padding: 18px 22px; display: grid; gap: 14px; max-height: 70vh; overflow: auto; }
+  .dlg-foot { padding: 14px 22px 20px; display: flex; gap: 10px; justify-content: flex-end; }
+  .estimate { display: flex; justify-content: space-between; align-items: center; background: var(--accent-soft); color: var(--accent); padding: 13px 16px; border-radius: 14px; font-weight: 600; }
+  .estimate b { font-size: 20px; }
+  .review-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .review-item:last-child { border-bottom: 0; }
+  .toasts { position: fixed; bottom: 18px; right: 18px; z-index: 100; display: grid; gap: 10px; width: min(400px, calc(100vw - 36px)); }
+  .toast { display: flex; gap: 12px; align-items: flex-start; padding: 13px 16px; border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 14px;
+           box-shadow: var(--shadow-lg); animation: pop .2s ease-out; }
+  .toast .ico { font-size: 17px; line-height: 1.3; }
+</style>
+</head>
+<body>
+
+<!-- ================= AUTH ================= -->
+<div id="authView" class="auth-wrap hidden">
+  <section class="auth-hero">
+    <svg class="paw-deco" style="width:340px;right:-60px;bottom:-40px;transform:rotate(-18deg)" viewBox="0 0 64 64"><use href="#i-paw-fill"/></svg>
+    <svg class="paw-deco" style="width:140px;right:200px;top:60px;transform:rotate(20deg)" viewBox="0 0 64 64"><use href="#i-paw-fill"/></svg>
+    <div>
+      <div class="brand"><div class="logo"><svg width="22" height="22" viewBox="0 0 64 64"><use href="#i-paw-fill"/></svg></div><span>Paw<em>Care</em></span></div>
+      <h1 style="margin-top:56px">Trusted care for the <span>ones who wait</span> for you at home.</h1>
+      <p class="lead">Book verified sitters, walkers, groomers and vets near you. Instant confirmation, live updates, honest reviews.</p>
+    </div>
+    <div class="features">
+      <div class="feature"><div class="ico">⚡</div><div><b>Instant confirmation</b><span>Availability &amp; price checked the moment you book</span></div></div>
+      <div class="feature"><div class="ico">🔔</div><div><b>Live notifications</b><span>Every change to your booking, as it happens</span></div></div>
+      <div class="feature"><div class="ico">⭐</div><div><b>Real reviews</b><span>Ratings only come from completed bookings</span></div></div>
+    </div>
+  </section>
+  <section class="auth-side" style="position:relative">
+    <button class="icon-btn auth-theme" data-act="theme" title="Toggle theme"><svg width="18" height="18"><use class="theme-ico" href="#i-moon"/></svg></button>
+    <div class="auth-card">
+      <h2 id="authTitle">Welcome back</h2>
+      <p class="muted" id="authSub" style="margin:4px 0 0">Log in to manage your pets and bookings.</p>
+      <div class="seg"><button class="on" data-act="authTab" data-tab="login">Log in</button><button data-act="authTab" data-tab="register">Create account</button></div>
+      <form id="loginForm" class="stack">
+        <label class="field">Email<input name="email" type="email" placeholder="you@example.com" required autocomplete="username"></label>
+        <label class="field">Password<input name="password" type="password" placeholder="••••••" required autocomplete="current-password"></label>
+        <button class="btn block">Log in</button>
+      </form>
+      <form id="registerForm" class="stack hidden">
+        <label class="field">Full name<input name="name" placeholder="Asha Rao" required></label>
+        <div class="grid-2">
+          <label class="field">Email<input name="email" type="email" placeholder="you@example.com" required></label>
+          <label class="field">Phone<input name="phone" placeholder="98xxxxxxxx"></label>
+        </div>
+        <label class="field">Password<input name="password" type="password" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password"></label>
+        <button class="btn block">Create account</button>
+      </form>
+      <div class="demo">
+        <b>Demo accounts</b> <span class="muted">— click to fill</span>
+        <div class="row">
+          <button class="chip" data-act="demo" data-email="admin@petcare.com" data-pass="admin123">🛡️ Admin</button>
+          <button class="chip" data-act="demo" data-email="demo.owner@petcare.com" data-pass="demo123">🐶 Pet owner</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="appView" class="hidden">
+  <header class="topbar">
+    <div class="inner">
+      <a class="brand" href="#" data-act="home"><div class="logo"><svg width="22" height="22" viewBox="0 0 64 64"><use href="#i-paw-fill"/></svg></div><span class="brand-text">Paw<em>Care</em></span></a>
+      <nav class="tabs" id="tabs"></nav>
+      <div class="top-actions">
+        <div style="position:relative">
+          <button class="health" id="healthBtn" data-act="togglePop" data-pop="healthPop"><span class="dot"></span><span class="label" id="healthLabel">Checking…</span></button>
+          <div class="pop hidden" id="healthPop"><div class="pop-head">System status <span class="muted small">via API gateway</span></div><div class="pop-body" id="healthList"></div></div>
+        </div>
+        <div style="position:relative" id="bellWrap">
+          <button class="icon-btn" data-act="togglePop" data-pop="notifPop" title="Notifications"><svg width="18" height="18"><use href="#i-bell"/></svg><span class="badge-dot hidden" id="bellCount"></span></button>
+          <div class="pop hidden" id="notifPop">
+            <div class="pop-head">Notifications <button class="btn sm ghost" data-act="readAll">Mark all read</button></div>
+            <div class="pop-body" id="notifList"></div>
+          </div>
+        </div>
+        <button class="icon-btn" data-act="theme" title="Toggle theme"><svg width="18" height="18"><use class="theme-ico" href="#i-moon"/></svg></button>
+        <div style="position:relative">
+          <button class="me" data-act="togglePop" data-pop="mePop"><span class="avatar" id="meAvatar"></span><span class="who"><b id="meName"></b><span id="meRole"></span></span></button>
+          <div class="pop hidden" id="mePop" style="width:260px">
+            <div class="pop-head" style="display:block"><div id="meName2"></div><div class="muted small" id="meEmail" style="font-weight:500"></div></div>
+            <div style="padding:8px"><button class="btn ghost block" data-act="logout"><svg width="16" height="16"><use href="#i-logout"/></svg>Log out</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="page" id="view"></main>
+</div>
+
+<!-- ================= DIALOGS ================= -->
+<dialog id="dlg"></dialog>
+<div class="toasts" id="toasts"></div>
+
+<!-- ================= ICONS ================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-paw-fill" viewBox="0 0 64 64"><g fill="currentColor"><ellipse cx="18" cy="26" rx="6" ry="8"/><ellipse cx="32" cy="17" rx="6" ry="8"/><ellipse cx="46" cy="26" rx="6" ry="8"/><path d="M32 32c-9 0-16 9-16 16 0 5 5 7 9 6 3-1 5-2 7-2s4 1 7 2c4 1 9-1 9-6 0-7-7-16-16-16z"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8"/></g></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  </defs>
+</svg>
+
+<script>
+/* =====================================================================
+   PawCare web client - talks ONLY to the API gateway (/api/**).
+   The gateway validates the JWT and forwards X-User-Id / X-User-Role.
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const S = {
+  token: store.get('pc_token'),
+  user: (() => { try { return JSON.parse(store.get('pc_user') || 'null'); } catch { return null; } })(),
+  view: null,
+  caretakers: [], caretakersStale: false, pets: [], bookings: [], notifications: [],
+  users: [], allBookings: [], health: {},
+  ctFilter: { type: '', q: '', avail: true }, bkFilter: 'upcoming',
+  adBkFilter: 'ALL', adBkQuery: '', adCtQuery: '', userQuery: '',
+};
+let timer = null;
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isAdmin = () => S.user?.role === 'ADMIN';
+const money = n => n == null ? '—' : '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+const fmtDate = d => d ? new Date(d).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const fmtTime = d => d ? new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+const fmtDT = d => d ? `${fmtDate(d)}, ${fmtTime(d)}` : '';
+const ago = d => {
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago'; return fmtDate(d);
+};
+const hue = str => [...String(str)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const initials = n => String(n || '?').split(/\s+/).filter(w => /[a-z]/i.test(w[0])).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+const avatar = (name, cls = '') => `<span class="avatar ${cls}" style="--h:${hue(name)}">${esc(initials(name))}</span>`;
+const stars = (n, max = 5) => { const r = Math.round(n || 0); return `<span class="stars">${'★'.repeat(r)}<span class="off">${'★'.repeat(max - r)}</span></span>`; };
+const icon = (id, size = 16) => `<svg width="${size}" height="${size}"><use href="#i-${id}"/></svg>`;
+const SERVICES = {
+  PET_SITTING: ['Pet sitting', '🏠'], DOG_WALKING: ['Dog walking', '🦮'], GROOMING: ['Grooming', '✂️'],
+  BOARDING: ['Boarding', '🛏️'], VET_VISIT: ['Vet visit', '🩺'], TRAINING: ['Training', '🎓'],
+};
+const svcLabel = t => SERVICES[t]?.[0] || t; const svcIcon = t => SERVICES[t]?.[1] || '🐾';
+const STATUS = { CONFIRMED: 'Confirmed', PENDING_VERIFICATION: 'Pending check', COMPLETED: 'Completed', CANCELLED: 'Cancelled', REJECTED: 'Rejected' };
+const STATUS_COLOR = { CONFIRMED: 'var(--ok)', PENDING_VERIFICATION: 'var(--warn)', COMPLETED: 'var(--info)', CANCELLED: 'var(--bad)', REJECTED: 'var(--muted)' };
+const pill = s => `<span class="pill ${s}">${STATUS[s] || esc(s)}</span>`;
+const PET_EMOJI = { dog: '🐶', cat: '🐱', bird: '🐦', rabbit: '🐰', fish: '🐠', hamster: '🐹', turtle: '🐢' };
+const petEmoji = sp => PET_EMOJI[String(sp || '').toLowerCase()] || '🐾';
+const NOTIF_ICON = { BOOKING_CREATED: '📅', BOOKING_CONFIRMED: '✅', BOOKING_REJECTED: '⛔', BOOKING_CANCELLED: '✖️', BOOKING_COMPLETED: '🏁', BOOKING_REVIEWED: '⭐' };
+const isActive = b => b.status === 'CONFIRMED' || b.status === 'PENDING_VERIFICATION';
+
+function toast(msg, kind = 'info', ms = 4500) {
+  const ico = { ok: '✅', bad: '⚠️', warn: '⏳', info: '💬' }[kind];
+  const el = document.createElement('div');
+  el.className = 'toast'; el.innerHTML = `<span class="ico">${ico}</span><span>${esc(msg)}</span>`;
+  $('#toasts').append(el); setTimeout(() => el.remove(), ms);
+}
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) };
+  // reads give up after 6 s so a slow / recovering service shows as unavailable instead of freezing the page
+  const ctrl = new AbortController(), method = (opts.method || 'GET').toUpperCase();
+  const abortTimer = method === 'GET' ? setTimeout(() => ctrl.abort(), 6000) : null;
+  let res;
+  try { res = await fetch('/api' + path, { ...opts, headers, signal: ctrl.signal }); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? 'The service did not respond in time' : 'Cannot reach the server'); }
+  finally { clearTimeout(abortTimer); }
+  const text = await res.text();
+  let body = null; try { body = text ? JSON.parse(text) : null; } catch { body = { message: text }; }
+  if (res.status === 401 && S.token) { logout(); throw new Error('Your session expired — please log in again'); }
+  if (!res.ok) { const e = new Error(body?.message || body?.error || res.statusText); e.status = res.status; throw e; }
+  return { status: res.status, body };
+}
+const formData = f => Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]).filter(([, v]) => v !== ''));
+
+/* ---------- theme ---------- */
+function syncThemeIcon() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  document.querySelectorAll('.theme-ico').forEach(u => u.setAttribute('href', dark ? '#i-sun' : '#i-moon'));
+}
+function toggleTheme() {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; store.set('pc_theme', t); syncThemeIcon();
+}
+
+/* ---------- dialogs ---------- */
+const dlg = $('#dlg');
+function openDialog(html, onSubmit) {
+  dlg.innerHTML = html; dlg.showModal();
+  const f = dlg.querySelector('form');
+  if (f && onSubmit) f.onsubmit = async e => {
+    e.preventDefault();
+    const btn = f.querySelector('[type=submit]'); if (btn) btn.disabled = true;
+    try { if (await onSubmit(f) !== false) dlg.close(); } finally { if (btn) btn.disabled = false; }
+  };
+  return dlg;
+}
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+const dlgHead = (title, sub) => `<div class="dlg-head"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>
+  <button type="button" class="icon-btn" data-act="closeDlg" style="width:34px;height:34px">${icon('x')}</button></div>`;
+function confirmBox(title, text, okLabel = 'Confirm', danger = true) {
+  return new Promise(resolve => {
+    openDialog(`<form method="dialog">${dlgHead(esc(title))}<div class="dlg-body"><p style="margin:0" class="muted">${esc(text)}</p></div>
+      <div class="dlg-foot"><button type="button" class="btn ghost" data-act="closeDlg">Keep it</button>
+      <button type="submit" class="btn ${danger ? 'danger' : ''}">${esc(okLabel)}</button></div></form>`, () => resolve(true));
+    dlg.addEventListener('close', () => resolve(false), { once: true });
+  });
+}
+
+/* ================================================================
+   AUTH
+   ================================================================ */
+function setAuthTab(tab) {
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#loginForm').classList.toggle('hidden', tab !== 'login');
+  $('#registerForm').classList.toggle('hidden', tab !== 'register');
+  $('#authTitle').textContent = tab === 'login' ? 'Welcome back' : 'Join PawCare';
+  $('#authSub').textContent = tab === 'login' ? 'Log in to manage your pets and bookings.' : 'Create a free pet-owner account in seconds.';
+}
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const { body } = await api('/auth/login', { method: 'POST', body: JSON.stringify(formData(e.target)) });
+    S.token = body.token; S.user = body.user;
+    store.set('pc_token', S.token); store.set('pc_user', JSON.stringify(S.user));
+    e.target.reset(); start();
+  } catch (err) { toast(err.message, 'bad'); }
+};
+$('#registerForm').onsubmit = async e => {
+  e.preventDefault();
+  const data = formData(e.target);
+  try {
+    await api('/auth/register', { method: 'POST', body: JSON.stringify(data) });
+    toast('Account created — logging you in…', 'ok');
+    const f = $('#loginForm'); f.email.value = data.email; f.password.value = data.password;
+    e.target.reset(); setAuthTab('login'); f.requestSubmit();
+  } catch (err) { toast(err.message, 'bad'); }
+};
+function logout() {
+  S.token = null; S.user = null; store.del('pc_token'); store.del('pc_user'); clearInterval(timer);
+  Object.assign(S, { view: null, caretakers: [], caretakersStale: false, pets: [], bookings: [], notifications: [], users: [], allBookings: [], health: {},
+    ctFilter: { type: '', q: '', avail: true }, bkFilter: 'upcoming', adBkFilter: 'ALL', adBkQuery: '', adCtQuery: '', userQuery: '' });
+  if (dlg.open) dlg.close(); closePops(); $('#view').innerHTML = ''; renderNotifications();
+  $('#appView').classList.add('hidden'); $('#authView').classList.remove('hidden'); setAuthTab('login');
+}
+
+/* ================================================================
+   DATA LOADING
+   ================================================================ */
+async function loadCaretakers() {
+  try { S.caretakers = (await api('/caretakers')).body; S.caretakersStale = false; }
+  catch { S.caretakersStale = true; }  // keep the last list we saw (resilience: UI degrades gracefully)
+}
+async function loadPets() { try { S.pets = (await api('/pets')).body; } catch {} }
+async function loadBookings() { try { S.bookings = (await api('/bookings')).body; } catch {} }
+async function loadAllBookings() { try { S.allBookings = (await api('/bookings/admin')).body; } catch {} }
+async function loadUsers() { try { S.users = (await api('/users')).body; } catch {} }
+async function loadNotifications() {
+  if (isAdmin()) return;
+  try { S.notifications = (await api('/notifications')).body; } catch {}
+  renderNotifications();
+}
+
+const HEALTH_CHECKS = () => [
+  ['user-service', 'Accounts & pets', '/users/me'],
+  ['caretaker-service', 'Caretaker directory', '/caretakers'],
+  ['booking-service', 'Bookings', isAdmin() ? '/bookings/admin' : '/bookings'],
+  ['notification-service', 'Notifications', '/notifications'],
+];
+async function checkHealth() {
+  const results = await Promise.all(HEALTH_CHECKS().map(async ([svc, label, path]) => {
+    const t = performance.now();
+    try { await api(path); return [svc, { up: true, label, ms: Math.round(performance.now() - t) }]; }
+    catch (e) { return [svc, { up: false, label, error: e.message }]; }
+  }));
+  S.health = Object.fromEntries(results);
+  const down = results.filter(([, h]) => !h.up).length;
+  $('#healthBtn').classList.toggle('down', down > 0);
+  $('#healthLabel').textContent = down ? `${down} service${down > 1 ? 's' : ''} down` : 'All systems up';
+  $('#healthList').innerHTML = results.map(([svc, h]) => `<div class="svc-row"><div><b>${svc}</b><div class="muted small">${h.label}</div></div>
+    ${h.up ? `<span class="pill ok">UP · ${h.ms} ms</span>` : `<span class="pill bad">DOWN</span>`}</div>`).join('');
+  if (S.view === 'overview') renderHealthGrid();
+}
+
+/* ================================================================
+   NAVIGATION
+   ================================================================ */
+const OWNER_TABS = [['explore', 'Find care'], ['pets', 'My pets'], ['bookings', 'Bookings']];
+const ADMIN_TABS = [['overview', 'Overview'], ['allBookings', 'Bookings'], ['caretakers', 'Caretakers'], ['users', 'Users']];
+function renderTabs() {
+  const tabs = isAdmin() ? ADMIN_TABS : OWNER_TABS;
+  const counts = isAdmin()
+    ? { allBookings: S.allBookings.filter(b => b.status === 'PENDING_VERIFICATION').length }
+    : { bookings: S.bookings.filter(b => b.status === 'COMPLETED' && !b.reviewRating).length };
+  $('#tabs').innerHTML = tabs.map(([id, label]) => `<button class="tab ${S.view === id ? 'on' : ''}" data-act="go" data-view="${id}">${label}
+    ${counts[id] ? `<span class="count" title="${isAdmin() ? 'pending verification' : 'waiting for your review'}">${counts[id]}</span>` : ''}</button>`).join('');
+}
+async function go(view) {
+  const changed = S.view !== view;
+  S.view = view; store.set('pc_view_' + S.user.role, view);
+  renderTabs();
+  if (changed) { $('#view').innerHTML = `<div class="empty"><div class="big">🐾</div>Loading…</div>`; window.scrollTo({ top: 0 }); }
+  await refreshData();
+  if (S.view === view && S.user) render();   // ignore if the user already moved to another tab / logged out
+}
+async function refreshData() {
+  const v = S.view, jobs = [];
+  if (isAdmin()) {
+    jobs.push(loadAllBookings());
+    if (v === 'overview' || v === 'caretakers') jobs.push(loadCaretakers());
+    if (v === 'overview' || v === 'users' || v === 'allBookings') jobs.push(loadUsers());
+  } else {
+    jobs.push(loadBookings(), loadPets(), loadNotifications());
+    if (v === 'explore' || v === 'bookings') jobs.push(loadCaretakers());
+  }
+  await Promise.all(jobs);
+}
+function render() {
+  const r = { explore: renderExplore, pets: renderPets, bookings: renderBookings,
+              overview: renderOverview, allBookings: renderAllBookings, caretakers: renderCaretakersAdmin, users: renderUsers }[S.view];
+  // keep focus + caret in search boxes across re-renders
+  const a = document.activeElement, id = a?.id, pos = a?.selectionStart;
+  r(); renderTabs();
+  if (id) { const el = document.getElementById(id); if (el && el !== a) { el.focus(); try { el.setSelectionRange(pos, pos); } catch {} } }
+}
+
+/* ================================================================
+   OWNER  ·  FIND CARE
+   ================================================================ */
+function renderExplore() {
+  const f = S.ctFilter, q = f.q.toLowerCase();
+  const list = S.caretakers.filter(c => (!f.type || c.serviceType === f.type) && (!f.avail || c.available)
+    && (!q || `${c.name} ${c.city} ${c.bio || ''}`.toLowerCase().includes(q)));
+  const upcoming = S.bookings.filter(b => isActive(b) && new Date(b.startTime) > new Date()).length;
+  const unread = S.notifications.filter(n => !n.read).length;
+  const first = esc(String(S.user.name || '').split(' ')[0]);
+  $('#view').innerHTML = `
+    <section class="welcome">
+      <div><h1>Hi ${first} 👋</h1><p>Who's looking after ${S.pets.length === 1 ? esc(S.pets[0].name) : 'your pets'} next?</p></div>
+      <div class="mini-stats">
+        <div class="mini"><b>${S.pets.length}</b><span>Pets</span></div>
+        <div class="mini"><b>${upcoming}</b><span>Upcoming</span></div>
+        <div class="mini"><b>${unread}</b><span>Unread updates</span></div>
+      </div>
+    </section>
+    <div class="row" style="gap:12px">
+      <div class="search">${icon('search')}<input id="ctSearch" placeholder="Search by name, city or skill…" value="${esc(f.q)}"></div>
+      <label class="row small" style="gap:8px;font-weight:600;cursor:pointer"><button class="switch ${f.avail ? 'on' : ''}" data-act="ctAvail" aria-label="Available only"></button>Available only</label>
+    </div>
+    <div class="filters" style="margin-top:14px">
+      <button class="chip ${!f.type ? 'on' : ''}" data-act="ctType" data-type="">All services</button>
+      ${Object.entries(SERVICES).map(([k, [l, i]]) => `<button class="chip ${f.type === k ? 'on' : ''}" data-act="ctType" data-type="${k}">${i} ${l}</button>`).join('')}
+    </div>
+    ${S.caretakersStale ? `<div class="banner warn">⚠️ <div><b>The caretaker directory is temporarily unreachable.</b><br>
+      ${S.caretakers.length ? 'Showing the last list we loaded. You can still book — your booking will be accepted and verified automatically once the service is back.' : 'Please try again in a moment.'}</div></div>` : ''}
+    ${!S.pets.length ? `<div class="banner info">🐾 <div>Add your pet first so caretakers know who they'll be looking after. <a href="#" data-act="go" data-view="pets">Add a pet →</a></div></div>` : ''}
+    <div class="ct-grid">${list.map(caretakerCard).join('') || `<div class="empty card" style="grid-column:1/-1"><div class="big">🔍</div><b>No caretakers match</b>Try another service or turn off “Available only”.</div>`}</div>`;
+  $('#ctSearch').oninput = e => { S.ctFilter.q = e.target.value; render(); };
+}
+function caretakerCard(c) {
+  return `<article class="card ct ${c.available ? '' : 'busy'}">
+    <div class="ct-top">${avatar(c.name, 'lg')}
+      <div style="flex:1;min-width:0"><h3>${esc(c.name)}</h3><span class="svc-tag">${svcIcon(c.serviceType)} ${svcLabel(c.serviceType)}</span></div>
+      ${c.available ? '' : '<span class="pill neutral">Busy</span>'}</div>
+    <div class="meta"><span>${icon('pin', 14)}${esc(c.city)}</span><span>${icon('award', 14)}${c.experienceYears ?? 0} yrs</span>
+      <span>${stars(c.rating)} <b style="color:var(--ink)">${c.rating ?? '–'}</b> (${c.reviewCount})</span></div>
+    <p class="bio">${esc(c.bio || 'Caring, reliable and verified by PawCare.')}</p>
+    <div class="ct-foot">
+      <div class="price"><b>${money(c.pricePerHour)}</b><span> / hour</span></div>
+      <div class="row" style="gap:6px">
+        <button class="btn sm ghost" data-act="reviews" data-id="${c.id}">Reviews</button>
+        <button class="btn sm" data-act="book" data-id="${c.id}" ${c.available ? '' : 'disabled'}>Book</button>
+      </div>
+    </div></article>`;
+}
+function localInputValue(d) { return new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16); }
+function openBooking(id) {
+  const c = S.caretakers.find(x => x.id === id);
+  if (!S.pets.length) { toast('Add a pet first, then book a caretaker.', 'warn'); return go('pets'); }
+  const min = new Date(Date.now() + 3600e3); min.setMinutes(0, 0, 0);
+  const def = new Date(min.getTime() + 86400e3); def.setHours(10);
+  openDialog(`<form>${dlgHead('Book ' + esc(c.name), `${svcIcon(c.serviceType)} ${svcLabel(c.serviceType)} · ${esc(c.city)} · ${money(c.pricePerHour)}/hour`)}
+    <div class="dlg-body">
+      <label class="field">Which pet?<select name="petId" required>${S.pets.map(p => `<option value="${p.id}">${petEmoji(p.species)} ${esc(p.name)} (${esc(p.species)})</option>`).join('')}</select></label>
+      <div class="grid-2">
+        <label class="field">Start<input name="startTime" type="datetime-local" required min="${localInputValue(min)}" value="${localInputValue(def)}"></label>
+        <label class="field">Duration (hours)<input name="hours" type="number" min="1" max="72" value="2" required></label>
+      </div>
+      <label class="field">Notes for ${esc(c.name.split(' ')[0])}<textarea name="notes" rows="2" placeholder="Feeding times, medicines, favourite toys…"></textarea></label>
+      <div class="estimate"><span>Estimated total</span><b id="est"></b></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-act="closeDlg">Cancel</button><button type="submit" class="btn">Confirm booking</button></div></form>`,
+    async f => {
+      const d = formData(f);
+      const body = { petId: +d.petId, caretakerId: c.id, startTime: d.startTime.length === 16 ? d.startTime + ':00' : d.startTime, hours: +d.hours, notes: d.notes };
+      try {
+        const { status, body: res } = await api('/bookings', { method: 'POST', body: JSON.stringify(body) });
+        toast(res.message, status === 202 ? 'warn' : 'ok', 6500);
+        S.bkFilter = 'upcoming'; go('bookings'); notifySoon();
+      } catch (err) { toast(err.message, 'bad', 6500); return false; }
+    });
+  const hrs = dlg.querySelector('[name=hours]');
+  const upd = () => { $('#est').textContent = money(c.pricePerHour * Math.max(0, +hrs.value || 0)); };
+  hrs.oninput = upd; upd();
+}
+async function openReviews(id) {
+  const c = S.caretakers.find(x => x.id === id) || { name: 'Caretaker', rating: 0, reviewCount: 0 };
+  openDialog(`<div>${dlgHead(esc(c.name) + ' · reviews', `${stars(c.rating)} <b>${c.rating ?? '–'}</b> average from ${c.reviewCount} reviews`)}
+    <div class="dlg-body" id="revBody"><div class="muted">Loading…</div></div></div>`);
+  try {
+    const { body } = await api('/bookings/reviews/caretaker/' + id);
+    $('#revBody').innerHTML = body.length ? `<div class="muted small">Latest reviews left on PawCare</div>` + body.map(r => `<div class="review-item">
+      <div class="row" style="justify-content:space-between">${stars(r.rating)}<span class="muted small">${fmtDate(r.reviewedAt)}</span></div>
+      ${r.comment ? `<div style="margin-top:4px">“${esc(r.comment)}”</div>` : ''}<div class="muted small" style="margin-top:2px">for ${petEmoji()} ${esc(r.petName || 'a pet')}</div></div>`).join('')
+      : `<div class="empty" style="padding:20px"><div class="big">💬</div>No written reviews on PawCare yet.</div>`;
+  } catch (err) { $('#revBody').innerHTML = `<div class="banner warn">Reviews are unavailable right now: ${esc(err.message)}</div>`; }
+}
+
+/* ================================================================
+   OWNER  ·  PETS
+   ================================================================ */
+function renderPets() {
+  const count = id => S.bookings.filter(b => b.petId === id).length;
+  $('#view').innerHTML = `
+    <div class="page-head"><div><h1>My pets</h1><p>Caretakers see these details when you book.</p></div>
+      <button class="btn" data-act="addPet">${icon('plus')}Add pet</button></div>
+    <div class="pet-grid">
+      ${S.pets.map(p => `<article class="card pet">
+        <button class="icon-btn del" style="width:34px;height:34px" data-act="delPet" data-id="${p.id}" title="Remove ${esc(p.name)}">${icon('trash', 15)}</button>
+        <div class="emoji">${petEmoji(p.species)}</div>
+        <div><h3>${esc(p.name)}</h3><div class="muted small">${esc(p.species)}${p.breed ? ' · ' + esc(p.breed) : ''}${p.age != null ? ' · ' + p.age + (p.age === 1 ? ' yr' : ' yrs') : ''}</div></div>
+        ${p.specialNeeds ? `<div class="pill warn plain" style="white-space:normal">⚕️ ${esc(p.specialNeeds)}</div>` : ''}
+        <div class="muted small" style="margin-top:auto">${count(p.id)} booking${count(p.id) === 1 ? '' : 's'}</div>
+      </article>`).join('')}
+      <button class="add-card" data-act="addPet"><div><div style="font-size:30px">＋</div>Add a pet</div></button>
+    </div>`;
+}
+function openAddPet() {
+  openDialog(`<form>${dlgHead('Add a pet', 'Tell caretakers who they will be looking after.')}
+    <div class="dlg-body">
+      <div class="grid-2">
+        <label class="field">Name<input name="name" required placeholder="Bruno"></label>
+        <label class="field">Species<select name="species" required>${['Dog', 'Cat', 'Bird', 'Rabbit', 'Fish', 'Hamster', 'Turtle', 'Other'].map(s => `<option>${s}</option>`).join('')}</select></label>
+        <label class="field">Breed<input name="breed" placeholder="Labrador"></label>
+        <label class="field">Age (years)<input name="age" type="number" min="0" max="40" placeholder="3"></label>
+      </div>
+      <label class="field">Special needs<input name="specialNeeds" placeholder="Allergies, medicines, anxious with strangers…"></label>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-act="closeDlg">Cancel</button><button type="submit" class="btn">Save pet</button></div></form>`,
+    async f => {
+      const d = formData(f); if (d.age != null) d.age = +d.age;
+      try { await api('/pets', { method: 'POST', body: JSON.stringify(d) }); toast(`${d.name} added`, 'ok'); await loadPets(); render(); }
+      catch (err) { toast(err.message, 'bad'); return false; }
+    });
+}
+
+/* ================================================================
+   OWNER  ·  BOOKINGS
+   ================================================================ */
+function renderBookings() {
+  const now = new Date();
+  const groups = {
+    upcoming: b => isActive(b) && new Date(b.endTime || b.startTime) >= now,
+    review: b => b.status === 'COMPLETED' && !b.reviewRating,
+    past: b => !isActive(b) || new Date(b.endTime || b.startTime) < now,
+    all: () => true,
+  };
+  const list = S.bookings.filter(groups[S.bkFilter]).sort((a, b) =>
+    S.bkFilter === 'upcoming' ? new Date(a.startTime) - new Date(b.startTime) : new Date(b.startTime) - new Date(a.startTime));
+  const n = k => S.bookings.filter(groups[k]).length;
+  $('#view').innerHTML = `
+    <div class="page-head"><div><h1>Bookings</h1><p>Track, complete and review your bookings.</p></div>
+      <button class="btn" data-act="go" data-view="explore">${icon('plus')}New booking</button></div>
+    <div class="filters" style="margin-bottom:16px">
+      ${[['upcoming', 'Upcoming'], ['review', 'To review'], ['past', 'Past'], ['all', 'All']].map(([k, l]) =>
+        `<button class="chip ${S.bkFilter === k ? 'on' : ''}" data-act="bkFilter" data-f="${k}">${l} · ${n(k)}</button>`).join('')}
+    </div>
+    <div class="card">${list.map(bookingRow).join('') || `<div class="empty"><div class="big">📅</div><b>Nothing here</b>${S.bkFilter === 'upcoming' ? 'Find a caretaker and make your first booking.' : 'No bookings in this list.'}</div>`}</div>`;
+}
+function bookingRow(b) {
+  const d = new Date(b.startTime);
+  const ct = S.caretakers.find(c => c.id === b.caretakerId);
+  return `<div class="bk" style="padding:4px 0">
+    <div class="date-tile"><div class="m">${d.toLocaleDateString([], { month: 'short' })}</div><div class="d">${d.getDate()}</div><div class="w">${d.toLocaleDateString([], { weekday: 'short' })}</div></div>
+    <div style="min-width:0">
+      <div class="row" style="gap:8px"><h3>${petEmoji(S.pets.find(p => p.id === b.petId)?.species)} ${esc(b.petName || 'Pet #' + b.petId)} with ${esc(b.caretakerName || ct?.name || 'caretaker #' + b.caretakerId)}</h3>${pill(b.status)}</div>
+      <div class="meta" style="margin-top:4px"><span>${icon('clock', 14)}${fmtTime(b.startTime)} – ${fmtTime(b.endTime)} · ${b.hours} h</span>
+        ${b.serviceType ? `<span>${svcIcon(b.serviceType)} ${svcLabel(b.serviceType)}</span>` : ''}
+        <span><b style="color:var(--ink)">${b.totalPrice != null ? money(b.totalPrice) : 'Price after verification'}</b></span><span>#${b.id}</span></div>
+      ${b.status === 'PENDING_VERIFICATION' ? `<div class="small" style="color:var(--warn);margin-top:4px">We couldn't reach the caretaker directory when you booked — this will be confirmed automatically.</div>` : ''}
+    </div>
+    <div class="acts">
+      ${b.status === 'CONFIRMED' ? `<button class="btn sm teal" data-act="bkAction" data-id="${b.id}" data-a="complete">Mark completed</button>` : ''}
+      ${isActive(b) ? `<button class="btn sm danger" data-act="bkAction" data-id="${b.id}" data-a="cancel">Cancel</button>` : ''}
+    </div>
+    ${b.status === 'COMPLETED' && !b.reviewRating ? `<form class="rate-box" data-review="${b.id}">
+      <b>How was it?</b><span class="star-input" data-val="5">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="on" data-star="${i}">★</button>`).join('')}</span>
+      <input name="comment" placeholder="Say something about the visit (optional)" style="flex:1;min-width:180px"><button class="btn sm">Submit review</button></form>` : ''}
+    ${b.reviewRating ? `<div class="review-quote">${stars(b.reviewRating)} ${b.reviewComment ? '“' + esc(b.reviewComment) + '”' : ''}</div>` : ''}
+  </div>`;
+}
+async function bookingAction(id, action) {
+  if (action === 'cancel' && !await confirmBox('Cancel booking #' + id + '?', 'The caretaker will be freed up and you will get a notification.', 'Cancel booking')) return;
+  try { const { body } = await api(`/bookings/${id}/${action}`, { method: 'PATCH' }); toast(body.message, 'ok'); if (action === 'complete') S.bkFilter = 'review'; }
+  catch (err) { toast(err.message, 'bad'); }
+  await loadBookings(); render(); notifySoon();
+}
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('form[data-review]'); if (!f) return;
+  e.preventDefault();
+  const rating = +f.querySelector('.star-input').dataset.val;
+  try {
+    const { body } = await api(`/bookings/${f.dataset.review}/review`, { method: 'POST', body: JSON.stringify({ rating, comment: f.comment.value.trim() || null }) });
+    toast(body.message + ' The caretaker\'s rating is being updated.', 'ok'); S.bkFilter = 'past';
+  } catch (err) { toast(err.message, 'bad'); }
+  await loadBookings(); render(); notifySoon(); setTimeout(loadCaretakers, 1500);
+});
+
+/* ---------- notifications ---------- */
+function renderNotifications() {
+  const unread = S.notifications.filter(n => !n.read).length;
+  $('#bellCount').textContent = unread > 9 ? '9+' : unread; $('#bellCount').classList.toggle('hidden', !unread);
+  $('#notifList').innerHTML = S.notifications.map(n => `<div class="notif ${n.read ? '' : 'unread'}" ${n.read ? '' : `data-act="readOne" data-id="${n.id}" title="Mark as read"`}>
+    <div class="ico">${NOTIF_ICON[n.type] || '🔔'}</div><div><div>${esc(n.message)}</div><div class="time">${ago(n.createdAt)}</div></div></div>`).join('')
+    || `<div class="empty" style="padding:30px"><div class="big">🔔</div>You're all caught up.</div>`;
+}
+// booking events reach notification-service asynchronously (RabbitMQ) - poll twice shortly after an action
+function notifySoon() { setTimeout(loadNotifications, 800); setTimeout(loadNotifications, 2500); }
+async function markRead(id) { try { await api(`/notifications/${id}/read`, { method: 'PATCH' }); } catch {} }
+
+/* ================================================================
+   ADMIN  ·  OVERVIEW
+   ================================================================ */
+function renderOverview() {
+  const B = S.allBookings, owners = S.users.filter(u => u.role === 'OWNER');
+  const by = s => B.filter(b => b.status === s).length;
+  const revenue = B.filter(b => b.status === 'COMPLETED').reduce((t, b) => t + Number(b.totalPrice || 0), 0);
+  const pipeline = B.filter(b => b.status === 'CONFIRMED').reduce((t, b) => t + Number(b.totalPrice || 0), 0);
+  const today = new Date().toDateString();
+  const todayCount = B.filter(b => new Date(b.createdAt).toDateString() === today).length;
+  const reviewed = B.filter(b => b.reviewRating);
+  const avgReview = reviewed.length ? (reviewed.reduce((t, b) => t + b.reviewRating, 0) / reviewed.length).toFixed(1) : '–';
+  const avail = S.caretakers.filter(c => c.available).length;
+  const perCt = {}; B.filter(b => b.status !== 'CANCELLED' && b.status !== 'REJECTED').forEach(b => { const k = b.caretakerName || 'Caretaker #' + b.caretakerId; perCt[k] = (perCt[k] || 0) + 1; });
+  const top = Object.entries(perCt).sort((a, b) => b[1] - a[1]).slice(0, 5), topMax = top[0]?.[1] || 1;
+  const statuses = Object.keys(STATUS);
+  $('#view').innerHTML = `
+    <div class="page-head"><div><h1>Overview</h1><p>Everything happening on PawCare right now.</p></div>
+      <button class="btn ghost" data-act="refresh">Refresh</button></div>
+    <div class="kpis">
+      ${kpi('📅', 'var(--primary-soft)', 'Total bookings', B.length, `${todayCount} made today`)}
+      ${kpi('💰', 'var(--ok-soft)', 'Earned revenue', money(revenue), `${money(pipeline)} more confirmed`)}
+      ${kpi('⏳', 'var(--warn-soft)', 'Pending verification', by('PENDING_VERIFICATION'), by('PENDING_VERIFICATION') ? 'auto-checked every 20 s' : 'nothing waiting')}
+      ${kpi('🐾', 'var(--accent-soft)', 'Caretakers', S.caretakers.length, `${avail} available now`)}
+      ${kpi('👥', 'var(--info-soft)', 'Pet owners', owners.length, `${owners.reduce((t, u) => t + u.petCount, 0)} pets registered`)}
+      ${kpi('⭐', 'var(--warn-soft)', 'Avg. review', avgReview, `${reviewed.length} reviews on PawCare`)}
+    </div>
+    <div class="two-col">
+      <section class="card">
+        <div class="section-title"><h3>Bookings by status</h3><span class="muted small">${B.length} total</span></div>
+        <div class="bar">${B.length ? statuses.map(s => by(s) ? `<div title="${STATUS[s]}: ${by(s)}" style="width:${by(s) / B.length * 100}%;background:${STATUS_COLOR[s]}"></div>` : '').join('') : ''}</div>
+        <div class="legend">${statuses.map(s => `<span><i style="background:${STATUS_COLOR[s]}"></i>${STATUS[s]} <b>${by(s)}</b></span>`).join('')}</div>
+        <div class="section-title" style="margin:24px 0 6px"><h3>Latest bookings</h3><a href="#" class="small" data-act="go" data-view="allBookings">View all →</a></div>
+        ${B.slice(0, 5).map(b => `<div class="rank"><div style="flex:1;min-width:0"><b>#${b.id} ${esc(b.petName || 'Pet')}</b> <span class="muted">with ${esc(b.caretakerName || 'caretaker #' + b.caretakerId)}</span>
+          <div class="muted small">${ownerName(b.ownerId)} · ${fmtDT(b.startTime)}</div></div>${pill(b.status)}</div>`).join('') || '<div class="muted">No bookings yet.</div>'}
+      </section>
+      <div class="stack" style="gap:18px;align-content:start">
+        <section class="card">
+          <div class="section-title"><h3>Service health</h3><span class="muted small">live · every 15 s</span></div>
+          <div class="svc-grid" id="healthGrid"></div>
+        </section>
+        <section class="card">
+          <div class="section-title"><h3>Most booked caretakers</h3></div>
+          ${top.map(([name, n]) => `<div class="rank">${avatar(name)}<div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between"><b class="small">${esc(name)}</b><span class="small muted">${n}</span></div>
+            <div class="track" style="margin-top:6px"><div style="width:${n / topMax * 100}%"></div></div></div></div>`).join('') || '<div class="muted">No bookings yet.</div>'}
+        </section>
+      </div>
+    </div>`;
+  renderHealthGrid();
+}
+const kpi = (ico, bg, label, value, sub) => `<div class="card kpi"><div class="label"><i style="background:${bg}">${ico}</i>${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
+function renderHealthGrid() {
+  const g = $('#healthGrid'); if (!g) return;
+  g.innerHTML = [['api-gateway', { up: true, label: 'Entry point + JWT check', ms: null }], ...Object.entries(S.health)].map(([svc, h]) => `<div class="svc">
+    <div><b>${svc}</b><small>${h.label}</small></div>${h.up ? `<span class="pill ok">UP</span>` : `<span class="pill bad">DOWN</span>`}</div>`).join('');
+}
+const ownerRaw = id => S.users.find(u => u.id === id)?.name || 'Owner #' + id;
+const ownerName = id => esc(ownerRaw(id));
+
+/* ================================================================
+   ADMIN  ·  ALL BOOKINGS
+   ================================================================ */
+function renderAllBookings() {
+  const q = S.adBkQuery.toLowerCase();
+  const list = S.allBookings.filter(b => (S.adBkFilter === 'ALL' || b.status === S.adBkFilter)
+    && (!q || `${b.id} ${b.petName} ${b.caretakerName} ${ownerRaw(b.ownerId)}`.toLowerCase().includes(q)));
+  const n = s => s === 'ALL' ? S.allBookings.length : S.allBookings.filter(b => b.status === s).length;
+  $('#view').innerHTML = `
+    <div class="page-head"><div><h1>All bookings</h1><p>Every booking across all pet owners.</p></div></div>
+    <div class="toolbar">
+      <div class="search" style="max-width:340px">${icon('search')}<input id="adBkSearch" placeholder="Search owner, pet, caretaker or #id" value="${esc(S.adBkQuery)}"></div>
+      <div class="filters">${['ALL', ...Object.keys(STATUS)].map(s => `<button class="chip ${S.adBkFilter === s ? 'on' : ''}" data-act="adBkFilter" data-f="${s}">${s === 'ALL' ? 'All' : STATUS[s]} · ${n(s)}</button>`).join('')}</div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Owner</th><th>Pet</th><th>Caretaker</th><th>When</th><th>Status</th><th class="num">Amount</th><th class="num">Action</th></tr></thead>
+      <tbody>${list.map(b => `<tr>
+        <td class="muted">${b.id}</td>
+        <td><div class="cell">${avatar(ownerRaw(b.ownerId))}${ownerName(b.ownerId)}</div></td>
+        <td>${esc(b.petName || '#' + b.petId)}</td>
+        <td><b>${esc(b.caretakerName || '#' + b.caretakerId)}</b>${b.serviceType ? `<div class="muted small">${svcLabel(b.serviceType)}</div>` : ''}</td>
+        <td>${fmtDate(b.startTime)}<div class="muted small">${fmtTime(b.startTime)} · ${b.hours} h</div></td>
+        <td>${pill(b.status)}${b.reviewRating ? `<div style="margin-top:3px">${stars(b.reviewRating)}</div>` : ''}</td>
+        <td class="num"><b>${money(b.totalPrice)}</b></td>
+        <td class="num">${isActive(b) ? `<button class="btn sm danger" data-act="adCancel" data-id="${b.id}">Cancel</button>` : '<span class="muted small">—</span>'}</td>
+      </tr>`).join('') || `<tr><td colspan="8"><div class="empty"><div class="big">📭</div>No bookings match.</div></td></tr>`}</tbody>
+    </table></div>`;
+  $('#adBkSearch').oninput = e => { S.adBkQuery = e.target.value; render(); };
+}
+async function adminCancel(id) {
+  const b = S.allBookings.find(x => x.id === id);
+  if (!await confirmBox(`Cancel booking #${id}?`, `${ownerRaw(b.ownerId)} will be notified that their booking for ${b.petName || 'their pet'} with ${b.caretakerName || 'the caretaker'} was cancelled.`, 'Cancel booking')) return;
+  try { const { body } = await api(`/bookings/admin/${id}/cancel`, { method: 'PATCH' }); toast(body.message, 'ok'); } catch (err) { toast(err.message, 'bad'); }
+  await loadAllBookings(); render();
+}
+
+/* ================================================================
+   ADMIN  ·  CARETAKERS
+   ================================================================ */
+function renderCaretakersAdmin() {
+  const q = S.adCtQuery.toLowerCase();
+  const stats = {}; S.allBookings.forEach(b => { const s = stats[b.caretakerId] ||= { n: 0, rev: 0 }; if (b.status !== 'CANCELLED' && b.status !== 'REJECTED') s.n++; if (b.status === 'COMPLETED') s.rev += Number(b.totalPrice || 0); });
+  const list = S.caretakers.filter(c => !q || `${c.name} ${c.city} ${svcLabel(c.serviceType)}`.toLowerCase().includes(q));
+  $('#view').innerHTML = `
+    <div class="page-head"><div><h1>Caretakers</h1><p>Onboard caretakers, update their profiles and control who can be booked.</p></div>
+      <button class="btn" data-act="ctEdit" ${S.caretakersStale ? 'disabled' : ''}>${icon('plus')}Add caretaker</button></div>
+    ${S.caretakersStale ? `<div class="banner warn" style="margin:0 0 14px">⚠️ caretaker-service is not responding — showing the last loaded data, changes are disabled.</div>` : ''}
+    <div class="toolbar"><div class="search" style="max-width:340px">${icon('search')}<input id="adCtSearch" placeholder="Search name, city or service" value="${esc(S.adCtQuery)}"></div>
+      <span class="muted small">${S.caretakers.filter(c => c.available).length} of ${S.caretakers.length} accepting bookings</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Caretaker</th><th>Service</th><th>City</th><th class="num">Rate / h</th><th>Rating</th><th class="num">Bookings</th><th class="num">Earned</th><th>Accepting bookings</th><th class="num"></th></tr></thead>
+      <tbody>${list.map(c => `<tr>
+        <td><div class="cell">${avatar(c.name)}<div><b>${esc(c.name)}</b><div class="muted small">${c.experienceYears ?? 0} yrs experience</div></div></div></td>
+        <td>${svcIcon(c.serviceType)} ${svcLabel(c.serviceType)}</td>
+        <td>${esc(c.city)}</td>
+        <td class="num">${money(c.pricePerHour)}</td>
+        <td>${stars(c.rating)} <span class="small"><b>${c.rating ?? '–'}</b> <span class="muted">(${c.reviewCount})</span></span></td>
+        <td class="num">${stats[c.id]?.n || 0}</td>
+        <td class="num">${money(stats[c.id]?.rev || 0)}</td>
+        <td><div class="row" style="gap:8px"><button class="switch ${c.available ? 'on' : ''}" data-act="ctToggle" data-id="${c.id}" ${S.caretakersStale ? 'disabled' : ''} aria-label="Accepting bookings"></button>
+          <span class="small ${c.available ? '' : 'muted'}">${c.available ? 'Yes' : 'Paused'}</span></div></td>
+        <td class="num"><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap">
+          <button class="icon-btn" style="width:34px;height:34px" data-act="ctEdit" data-id="${c.id}" title="Edit" ${S.caretakersStale ? 'disabled' : ''}>${icon('edit', 15)}</button>
+          <button class="icon-btn" style="width:34px;height:34px;color:var(--bad)" data-act="ctDelete" data-id="${c.id}" title="Remove" ${S.caretakersStale ? 'disabled' : ''}>${icon('trash', 15)}</button></div></td>
+      </tr>`).join('') || `<tr><td colspan="9"><div class="empty"><div class="big">🔍</div>No caretakers match.</div></td></tr>`}</tbody>
+    </table></div>`;
+  $('#adCtSearch').oninput = e => { S.adCtQuery = e.target.value; render(); };
+}
+function openCaretakerForm(id) {
+  const c = id ? S.caretakers.find(x => x.id === id) : null;
+  openDialog(`<form>${dlgHead(c ? 'Edit ' + esc(c.name) : 'Add a caretaker', c ? 'Ratings can only change through real customer reviews.' : 'New caretakers start with no rating and are open for bookings.')}
+    <div class="dlg-body">
+      <label class="field">Full name<input name="name" required value="${esc(c?.name)}" placeholder="Kavya Nair"></label>
+      <div class="grid-2">
+        <label class="field">Service<select name="serviceType" required>${Object.entries(SERVICES).map(([k, [l, i]]) => `<option value="${k}" ${c?.serviceType === k ? 'selected' : ''}>${i} ${l}</option>`).join('')}</select></label>
+        <label class="field">City<input name="city" required value="${esc(c?.city)}" placeholder="Bengaluru"></label>
+        <label class="field">Rate per hour (₹)<input name="pricePerHour" type="number" min="0" step="1" required value="${c?.pricePerHour ?? ''}" placeholder="300"></label>
+        <label class="field">Experience (years)<input name="experienceYears" type="number" min="0" max="60" value="${c?.experienceYears ?? ''}" placeholder="3"></label>
+      </div>
+      <label class="field">Short bio<textarea name="bio" rows="3" placeholder="What makes them great with pets?">${esc(c?.bio)}</textarea></label>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-act="closeDlg">Cancel</button><button type="submit" class="btn">${c ? 'Save changes' : 'Add caretaker'}</button></div></form>`,
+    async f => {
+      const d = formData(f); d.pricePerHour = +d.pricePerHour; if (d.experienceYears != null) d.experienceYears = +d.experienceYears;
+      try {
+        const { body } = await api(c ? '/caretakers/' + c.id : '/caretakers', { method: c ? 'PUT' : 'POST', body: JSON.stringify(d) });
+        toast(c ? `Saved ${body.name}` : `${body.name} is now on PawCare`, 'ok'); await loadCaretakers(); render();
+      } catch (err) { toast(err.message, 'bad'); return false; }
+    });
+}
+async function toggleCaretaker(id) {
+  const c = S.caretakers.find(x => x.id === id);
+  try { await api(`/caretakers/${id}/availability?available=${!c.available}`, { method: 'PATCH' });
+        toast(`${c.name} is ${c.available ? 'paused — owners can no longer book them' : 'accepting bookings again'}`, 'ok'); }
+  catch (err) { toast(err.message, 'bad'); }
+  await loadCaretakers(); render();
+}
+async function deleteCaretaker(id) {
+  const c = S.caretakers.find(x => x.id === id);
+  const active = S.allBookings.filter(b => b.caretakerId === id && isActive(b)).length;
+  if (!await confirmBox(`Remove ${c.name}?`, active ? `${c.name} still has ${active} active booking(s). Consider pausing instead — removing hides them from owners permanently.` : `${c.name} will disappear from the directory. Past bookings are kept.`, 'Remove caretaker')) return;
+  try { await api('/caretakers/' + id, { method: 'DELETE' }); toast(`${c.name} removed`, 'ok'); } catch (err) { toast(err.message, 'bad'); }
+  await loadCaretakers(); render();
+}
+
+/* ================================================================
+   ADMIN  ·  USERS
+   ================================================================ */
+function renderUsers() {
+  const q = S.userQuery.toLowerCase();
+  const list = S.users.filter(u => !q || `${u.name} ${u.email} ${u.phone || ''}`.toLowerCase().includes(q));
+  const bk = id => S.allBookings.filter(b => b.ownerId === id);
+  $('#view').innerHTML = `
+    <div class="page-head"><div><h1>Users</h1><p>${S.users.filter(u => u.role === 'OWNER').length} pet owners and ${S.users.filter(u => u.role === 'ADMIN').length} admin(s).</p></div></div>
+    <div class="toolbar"><div class="search" style="max-width:340px">${icon('search')}<input id="userSearch" placeholder="Search name, email or phone" value="${esc(S.userQuery)}"></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>User</th><th>Phone</th><th>Role</th><th class="num">Pets</th><th class="num">Bookings</th><th class="num">Spent</th><th>Joined</th></tr></thead>
+      <tbody>${list.map(u => { const b = bk(u.id); return `<tr>
+        <td><div class="cell">${avatar(u.name)}<div><b>${esc(u.name)}</b><div class="muted small">${esc(u.email)}</div></div></div></td>
+        <td>${esc(u.phone || '—')}</td>
+        <td><span class="pill plain ${u.role === 'ADMIN' ? 'info' : 'neutral'}">${u.role === 'ADMIN' ? 'Admin' : 'Pet owner'}</span></td>
+        <td class="num">${u.petCount}</td>
+        <td class="num">${b.length}</td>
+        <td class="num">${money(b.filter(x => x.status === 'COMPLETED').reduce((t, x) => t + Number(x.totalPrice || 0), 0))}</td>
+        <td class="muted">${fmtDate(u.joinedAt)}</td></tr>`; }).join('') || `<tr><td colspan="7"><div class="empty">No users match.</div></td></tr>`}</tbody>
+    </table></div>`;
+  $('#userSearch').oninput = e => { S.userQuery = e.target.value; render(); };
+}
+
+/* ================================================================
+   EVENTS (one delegated handler)
+   ================================================================ */
+const ACTIONS = {
+  theme: toggleTheme,
+  authTab: d => setAuthTab(d.tab),
+  demo: d => { setAuthTab('login'); const f = $('#loginForm'); f.email.value = d.email; f.password.value = d.pass; f.requestSubmit(); },
+  logout, closeDlg: () => dlg.close(),
+  home: () => go(isAdmin() ? 'overview' : 'explore'),
+  go: d => go(d.view),
+  refresh: async () => { await Promise.all([refreshData(), checkHealth()]); render(); toast('Up to date', 'ok', 1500); },
+  togglePop: d => { const p = document.getElementById(d.pop), open = p.classList.contains('hidden'); closePops(); if (open) { p.classList.remove('hidden'); if (d.pop === 'notifPop') loadNotifications(); if (d.pop === 'healthPop') checkHealth(); } },
+  readOne: async d => { await markRead(+d.id); loadNotifications(); },
+  readAll: async () => { await Promise.all(S.notifications.filter(n => !n.read).map(n => markRead(n.id))); loadNotifications(); },
+  ctType: d => { S.ctFilter.type = d.type; renderExplore(); },
+  ctAvail: () => { S.ctFilter.avail = !S.ctFilter.avail; renderExplore(); },
+  book: d => openBooking(+d.id), reviews: d => openReviews(+d.id),
+  addPet: openAddPet,
+  delPet: async d => {
+    const p = S.pets.find(x => x.id === +d.id);
+    if (!await confirmBox(`Remove ${p.name}?`, 'Their profile will be deleted. Existing bookings are kept.', 'Remove')) return;
+    try { await api('/pets/' + p.id, { method: 'DELETE' }); toast(`${p.name} removed`, 'ok'); } catch (err) { toast(err.message, 'bad'); }
+    await loadPets(); render();
+  },
+  bkFilter: d => { S.bkFilter = d.f; renderBookings(); },
+  bkAction: d => bookingAction(+d.id, d.a),
+  adBkFilter: d => { S.adBkFilter = d.f; renderAllBookings(); },
+  adCancel: d => adminCancel(+d.id),
+  ctEdit: d => openCaretakerForm(d.id ? +d.id : null),
+  ctToggle: d => toggleCaretaker(+d.id), ctDelete: d => deleteCaretaker(+d.id),
+};
+function closePops() { document.querySelectorAll('.pop').forEach(p => p.classList.add('hidden')); }
+document.addEventListener('click', e => {
+  const star = e.target.closest('[data-star]');
+  if (star) { const box = star.parentElement, v = +star.dataset.star; box.dataset.val = v; box.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.star <= v)); return; }
+  const el = e.target.closest('[data-act]');
+  if (!el) { if (!e.target.closest('.pop')) closePops(); return; }
+  if (el.tagName === 'A') e.preventDefault();
+  if (el.dataset.act !== 'togglePop' && !el.closest('.pop')) closePops();
+  ACTIONS[el.dataset.act]?.(el.dataset, el);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
+
+/* ================================================================
+   START
+   ================================================================ */
+function start() {
+  $('#authView').classList.add('hidden'); $('#appView').classList.remove('hidden');
+  const u = S.user;
+  $('#meAvatar').outerHTML = `<span class="avatar" id="meAvatar" style="--h:${hue(u.name)}">${esc(initials(u.name))}</span>`;
+  $('#meName').textContent = u.name; $('#meName2').innerHTML = `<b>${esc(u.name)}</b>`; $('#meEmail').textContent = u.email;
+  $('#meRole').textContent = u.role === 'ADMIN' ? 'Admin' : 'Pet owner';
+  $('#bellWrap').classList.toggle('hidden', isAdmin());
+  const saved = store.get('pc_view_' + u.role), tabs = (isAdmin() ? ADMIN_TABS : OWNER_TABS).map(t => t[0]);
+  go(tabs.includes(saved) ? saved : tabs[0]);
+  checkHealth(); loadNotifications();
+  clearInterval(timer);
+  timer = setInterval(async () => {
+    if (document.hidden || dlg.open) return;   // don't redraw under an open dialog
+    checkHealth();
+    await refreshData(); render();
+  }, 15000);
+}
+syncThemeIcon();
+if (S.token && S.user) start(); else { $('#authView').classList.remove('hidden'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+# Eureka service registry (dashboard on NodePort 30761)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discovery-service
+  namespace: petcare
+  labels: {app: discovery-service, tier: backend}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: discovery-service}
+  template:
+    metadata:
+      labels: {app: discovery-service, tier: backend}
+    spec:
+      containers:
+        - name: discovery-service
+          image: petcare/discovery-service:1.0
+          imagePullPolicy: Never   # images are built directly inside minikube's Docker daemon
+          ports:
+            - containerPort: 8761
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              valueFrom: {configMapKeyRef: {name: petcare-config, key: JAVA_TOOL_OPTIONS}}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8761}
+            periodSeconds: 5
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: 8761}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: 8761}
+            periodSeconds: 15
+          resources:
+            requests: {memory: "256Mi", cpu: "100m"}
+            limits: {memory: "512Mi"}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: discovery-service
+  namespace: petcare
+spec:
+  type: NodePort
+  selector: {app: discovery-service}
+  ports:
+    - {port: 8761, targetPort: 8761, nodePort: 30761}
